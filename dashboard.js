@@ -18,7 +18,7 @@ async function takeAndExpand(){
  if(state.auto){await send('manual');if($('message').textContent)return}
  $('sampling').showModal()
 }
-async function send(action,extra={}){if(offline)return;
+async function send(action,extra={}){if(offline||session.headless)return;
  if(pending)return;
  if(action==='expand'&&!ready())return;
  let data={action,node:state.node,run:state.run,...extra};
@@ -115,7 +115,7 @@ function draw(){
  paint();graphs()
 }
 let last=0;
-function animate(t){if(playing&&node&&(node.candidates.some(c=>c.frames)||($("zoom").open&&!zoom))&&!document.hidden&&t-last>=1000/(30*+$('speed').value)){last=t;if($('zoom').open&&!zoom)rp=(rp+1)%reviewFrames.length;else frame=(frame+1)%32;draw()}requestAnimationFrame(animate)}animate(0);
+function animate(t){if(playing&&node&&(node.candidates.some(c=>c.frames||node.mva===false&&c.xyz)||($("zoom").open&&!zoom))&&!document.hidden&&t-last>=1000/(30*+$('speed').value)){last=t;if($('zoom').open&&!zoom)rp=(rp+1)%reviewFrames.length;else frame=(frame+1)%32;draw()}requestAnimationFrame(animate)}animate(0);
 function graphs(){
  let cs=node.candidates.filter(c=>c.xyz),scores=cs.filter(c=>c.scores),all=scores.flatMap(c=>c.scores.slice(2)),lo=Math.floor(Math.min(0,...all)*10)/10,hi=Math.ceil(Math.max(.1,...all)*10)/10;
  const x=k=>48+445*k/32,y=p=>154-(p-lo)*138/(hi-lo);
@@ -177,11 +177,35 @@ function fillStarts(preferred){
 for(const id of filters)$(id).oninput=()=>fillStarts();
 $('shuffle').onclick=()=>{let el=$('ep');el.selectedIndex=(el.selectedIndex+1+Math.floor(Math.random()*(el.length-1)))%el.length;previewStart()};
 $('ep').onchange=previewStart;fillStarts(197);
+let changingRoute=false
+$('mvaToggle').onclick=async()=>{
+ if(!session.headless||!state.alive||changingRoute)return
+ changingRoute=true
+ const mva=!state.next_mva
+ $('mvaToggle').disabled=true
+ try{
+  const r=await fetch(endpoint+'/mode',{method:'POST',headers:{'X-Token':session.token,'Content-Type':'application/json'},
+   body:JSON.stringify({run:state.run,mva}),signal:AbortSignal.timeout(4000)})
+  if(!r.ok)throw Error()
+  $('message').textContent=''
+ }catch{$('message').textContent='切换未确认，请以实际轮次显示为准。'}
+ finally{changingRoute=false}
+}
 function render(s){
  if(stationPage){
-  if(s.station!=='observe'||!s.live)return stationUnavailable()
+  if(!s.live||s.station!==session.station||!!s.headless!==!!session.headless)return stationUnavailable()
   $('stationHelp').hidden=$('retryStation').hidden=true
   $('stationStatus').textContent=s.run?'已连接工控机。当前任务结束后，重新运行部署脚本可开始下一次观测。':'已连接工控机。新建任务后选择左臂或右臂，开始采样时获取真实首帧。'
+  if(session.headless){
+   document.body.dataset.monitor='1'
+   $('stationLegacy').hidden=true
+   $('routePanel').hidden=false
+   $('stationStatus').textContent='工控机独立运行 · '+(s.station==='execute'?'每段动作须在现场终端确认':'仅观测，不执行动作')+'。关闭网页不影响取动作。'
+   $('mvaToggle').setAttribute('aria-checked',String(s.next_mva))
+   $('mvaToggle').textContent='下一轮 MVA · '+(s.next_mva?'开':'关')
+   $('mvaToggle').disabled=changingRoute||!s.alive||s.planning_round>=s.settings?.limit
+   $('routeStatus').textContent=(s.planning_round?'第 '+s.planning_round+' 轮 · '+(s.active_mva?'MVA + Value 筛选':'Lumo3 单条直出'):'等待工控机启动')+'　'+(s.phase||'')+'　切换不改变当前动作。'
+  }
   if(!s.run){
    $('inputMode').value='s1'
    $('auto').checked=false
@@ -218,6 +242,8 @@ function render(s){
  $('welcome').querySelector('button').hidden=s.alive;
  if(!s.nodes?.length){$('movie').disabled=true;node=null;key='';$('title').textContent='挂杯任务';$('round').textContent='';return}
  node=s.nodes[s.node];let cs=node.candidates,done=cs.filter(c=>c.scores).length;
+ const direct=node.mva===false
+ document.body.toggleAttribute('data-direct',direct)
  $('movie').disabled=robot||playback||(!node.depth&&node.best==null);
  $('title').textContent='挂杯任务 · '+(robot?'S1 '+s.settings.arm+'臂':starts[s.settings.ep].split+' '+s.settings.ep);
  $('round').textContent='第 '+(node.depth+1)+' / '+s.settings.limit+' 轮　'+(s.auto?'自动':'手动');
@@ -240,8 +266,8 @@ function render(s){
  $('meters').innerHTML=[['Policy 采样',sampled+' 条',sampled?1:0],['Grid 渲染',cs.filter(c=>c.xyz).length,n],['MVA 生成',steps,n*s.steps],['Value 评分',done,n]].map(([label,v,t],i)=>`<div class="between"><small>${label}</small><b class="mono">${v}${i?' / '+t:''}</b></div><div class="meter"><i style="width:${100*(i?v/Math.max(t,1):t)}%"></i></div>`).join('')
  $('compare').textContent='候选对比 · '+n+' 条';
  let best=cs[node.best],ranked=cs.filter(c=>c.scores&&(!robot||!c.blocked)).map(c=>c.scores.at(-1)).sort((a,b)=>b-a)
- $('rec').textContent=best?'推荐候选 '+(1+node.best)+'　'+pct(best.scores.at(-1)):s.phase;
- $('gap').textContent=best?(ranked.length>1?'领先第二名 '+((ranked[0]-ranked[1])*100).toFixed(2)+' 个百分点 · ':'')+'按末帧预测进度排序':'已完成 '+done+' / '+n+' 条评分';
+ $('rec').textContent=best?.scores?'推荐候选 '+(1+node.best)+'　'+pct(best.scores.at(-1)):s.phase;
+ $('gap').textContent=best?.scores?(ranked.length>1?'领先第二名 '+((ranked[0]-ranked[1])*100).toFixed(2)+' 个百分点 · ':'')+'按末帧预测进度排序':'已完成 '+done+' / '+n+' 条评分';
  const timed=ready()&&s.auto&&!s.atLimit&&!s.paused;
  $('stage').textContent=ready()?(s.paused?'已暂停':s.atLimit?'已达轮数上限':timed?'自动推进':'人工接管'):$('stage').textContent;
  $('detail').textContent=ready()?(s.paused?'恢复推理后继续':s.atLimit?'本次推演已完成，可回放或手动延长':timed?'无需操作，倒计时后继续':'请选择动作，或恢复自动'):$('detail').textContent;
@@ -259,6 +285,22 @@ function render(s){
   if(ready()&&!best)$('rec').textContent='暂无可用候选';
   if(node.execution)$('feedback').textContent+=' · 末轮执行 '+node.execution.executed_steps+' / 32 步';
  }
+ if(session.headless){
+  $('stage').textContent=s.phase
+  $('round').textContent='第 '+(node.depth+1)+' / '+s.settings.limit+' 轮 · 工控机'
+  $('detail').textContent=s.detail||''
+  $('workTitle').textContent=s.phase
+  if(direct){
+   $('compare').textContent='Lumo3 直接输出 · 32 帧动作'
+   $('model').textContent='保留动作与 FK 校验，不生成预测视频'
+   $('meters').textContent='Policy 采样 '+sampled+' 条'
+   $('workInfo').textContent='仅显示实测观测和动作轨迹'
+   $('rec').textContent='Lumo3 直出'
+   $('gap').textContent='本轮未评分'
+   $('transportBox').hidden=!cs[0]?.xyz
+   $('playLabel').textContent='轨迹帧'
+  }
+ }
  if(playback&&ready()){
   $('detail').textContent='只记录本轮选择，后续观测来自录像';
   if(!timed)$('best').textContent='记录推荐并读下一段';
@@ -271,7 +313,7 @@ function render(s){
  obs=imageForDashboard();obs.onload=paint;obs.src=source(node.obs);
  $('timeline').replaceChildren(...s.nodes.map(n=>{let b=document.createElement('button');b.disabled=robot||playback||!ready()||n.id===s.node;b.className=n.id===s.node?'current':'';b.textContent='R'+(n.depth+1)+(n.parent===null?' 起点':' · '+n.parent+'→'+(n.choice+1));b.title='节点 '+n.id;b.onclick=()=>send('back',{target:n.id});return b}))
  $('timeline').scrollLeft=$('timeline').children[s.node].offsetLeft-$('timeline').firstChild.offsetLeft
- let a=node,history=[];while(a.parent!==null){let k=a.choice;a=s.nodes[a.parent];history.unshift('第 '+(a.depth+1)+' 轮 · 选择 '+(k+1)+'　'+pct(a.candidates[k].scores.at(-1)))}
+ let a=node,history=[];while(a.parent!==null){let k=a.choice;a=s.nodes[a.parent];history.unshift('第 '+(a.depth+1)+' 轮 · 选择 '+(k+1)+'　'+(a.candidates[k].scores?pct(a.candidates[k].scores.at(-1)):'Lumo3 直出'))}
  $('history').innerText=history.join('\n');layout()
  }else{updateCards();draw();if(offline)markChosen(state,state.node)}
 }
