@@ -17,9 +17,23 @@
 #config{width:min(680px,95vw)}#filters,#captions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
 #filters{grid-template-columns:1fr 1fr 1.6fr 1fr;margin:12px 0}
 #filters>*{width:100%;padding:7px 4px}#ep{flex:1}#startViews{width:100%;border-radius:8px;display:block;margin-top:8px}#captions{font-size:12px;color:#52647a}#shuffle{white-space:nowrap}
-[hidden]{display:none!important}</style>
-<header><div class="row"><i></i><b>LUMO</b><span class="sep">动作筛选工作台</span></div><div class="row"><span id="mode">连接中</span><a class="sep" id="archiveLink" href="#history">历史实验 ↗</a><select id="archives" aria-label="历史推演" hidden></select></div></header>
-<main><div id="message"></div><iframe id="report" hidden></iframe><div id="live" hidden>
+[hidden]{display:none!important}
+#s1Link{padding:7px 13px;border:1px solid #478c8b;color:#95f2d9;border-radius:8px;font-weight:600}
+#s1Link:hover,#s1Link[aria-current]{background:#55d9b7;color:#102940}
+#stationPanel{margin:14px auto;padding:17px 20px;background:white;border:1px solid #d4dee9;border-radius:14px}
+#stationPanel p{margin:6px 0;color:#475f75}
+#stationPanel code{background:#edf2f7;padding:3px 6px;border-radius:4px}
+#stationPanel a{color:#166750;font-weight:600}
+@media(max-width:820px){header{height:auto;min-height:62px;flex-wrap:wrap;padding:10px}header .row{flex-wrap:wrap}}
+</style>
+<header><div class="row"><i></i><b>LUMO</b><span class="sep">动作筛选工作台</span></div><div class="row"><a id="s1Link" href="#s1">S1 真机</a><a id="simLink" href="#live" hidden>离线推演</a><span id="mode">连接中</span><a id="archiveLink" href="#history">历史实验 ↗</a><select id="archives" aria-label="历史推演" hidden></select></div></header>
+<main>
+<section id="stationPanel" hidden>
+<div class="between"><h2>S1 真机 · 三视角观测</h2><button id="retryStation" onclick="location.reload()" hidden>重新连接</button></div>
+<p id="stationStatus" role="status">正在连接本机的 S1 观测服务…</p>
+<p id="stationHelp" hidden>请在工控机的 GitHub 部署包目录运行 <code>bash deploy.sh start</code>，等待 live=True，在这台工控机的浏览器允许本地网络访问。离线推演的 8768 端口无法提供真机观测。</p>
+<p>网页可选择候选并重新采集实测画面，不会驱动机械臂。现场执行需另行启用带逐段确认的工作站服务。<a href="http://127.0.0.1:8767/" target="_blank" rel="noopener noreferrer">打开现场工作台 ↗</a></p>
+</section><div id="message"></div><iframe id="report" hidden></iframe><div id="live" hidden>
 <div class="between"><div class="row"><h1 id="title">挂杯任务</h1><span id="round" class="tag"></span></div><div class="row"><button onclick="review()" id="replay">▷ 分支回放</button><button id="movie" onclick="openMovie()">↓ 导出推理总结</button><button id="take" class="primary" onclick="send(state.auto?'manual':'automatic')">手动接管</button><button id="pause"  onclick="send(state.paused?'resume':'pause')">暂停推理</button><button id="stop" class="danger" onclick="$('confirmStop').showModal()">结束任务</button><button id="setup" onclick="$('config').showModal()">任务设置</button></div></div>
 <section id="welcome" hidden><h1>开始挂杯推演</h1><p id="reason">选择一条示教，使用真实首帧启动 Lumo3。每轮从多条预测中选一条继续。</p><button class="primary" onclick="$('config').showModal()">新建任务 →</button></section>
 <div id="layout" hidden>
@@ -63,7 +77,15 @@
 <dialog id="zoom"><div class="between"><h2 id="zt"></h2><button onclick="$('zoom').close()">关闭 ×</button></div><canvas id="big" width="640" height="360"></canvas><img crossorigin="anonymous" id="large" hidden><div class="between"><button id="zp" onclick="playing=!playing">播放</button><input id="zs" type="range" min="0" max="31"><b id="ztm"></b></div></dialog>
 <script>
 // Bootstrap the original dashboard with either the local session or a frozen run.
-const endpoint='http://127.0.0.1:8768'
+const stationPage=location.hash==='#s1'
+const endpoint=stationPage?'http://127.0.0.1:8769':'http://127.0.0.1:8768'
+function stationUnavailable(){
+ document.getElementById('stationStatus').textContent='当前无法连接只读工作站。请检查工控机服务与 SSH 隧道。'
+ for(const id of ['stationHelp','retryStation'])document.getElementById(id).hidden=false
+ document.getElementById('mode').textContent='S1 未连接'
+ document.getElementById('live').hidden=true
+ for(const d of document.querySelectorAll('dialog[open]'))d.close()
+}
 let session,offline=false,catalog=[],misses=0,generation=0
 const source=url=>url.startsWith('/')?endpoint+url:url
 function imageForDashboard(){const img=new Image();img.crossOrigin='anonymous';return img}
@@ -74,9 +96,14 @@ async function readJSON(url,timeout=180000){
 }
 window.onhashchange=()=>location.reload()
 async function boot(){
+ if(stationPage){
+  document.getElementById('s1Link').setAttribute('aria-current','page')
+  document.getElementById('stationPanel').hidden=document.getElementById('simLink').hidden=false
+ }
  if(window.top===window.self && location.hash!=='#history'){
   try{session=await readJSON(endpoint+'/session',3500)}catch{}
  }
+ if(stationPage && session?.station!=='observe')return stationUnavailable()
  if(!session){
   offline=true
   if(location.hash!=='#history'){
@@ -90,7 +117,7 @@ async function boot(){
   session={starts:Object.fromEntries(catalog.map(c=>[c.start.ep,c.start]))}
  }
  const js=document.createElement('script')
- js.src='dashboard.js?v=github-live-2'
+ js.src='dashboard.js?v=github-s1-3'
  js.onload=()=>{if(offline)setupArchive();else poll()}
  js.onerror=()=>document.querySelector('#message').textContent='工作台脚本加载失败，请刷新页面。'
  document.head.append(js)

@@ -162,7 +162,7 @@ for(const mode of new Set(Object.values(starts).map(v=>v.mode)))$('resultFilter'
 function previewStart(){
  const ep=$('ep').value;
  $('startViews').hidden=$('captions').hidden=$('start').disabled=!ep;
- if(ep&&!offline)$('startViews').src=endpoint+'/starts/'+ep+'.jpg';
+ if(ep&&!offline&&!stationPage)$('startViews').src=endpoint+'/starts/'+ep+'.jpg';
 }
 function fillStarts(preferred){
  const [split,side,result,query]=filters.map(k=>$(k).value.trim());
@@ -178,6 +178,16 @@ for(const id of filters)$(id).oninput=()=>fillStarts();
 $('shuffle').onclick=()=>{let el=$('ep');el.selectedIndex=(el.selectedIndex+1+Math.floor(Math.random()*(el.length-1)))%el.length;previewStart()};
 $('ep').onchange=previewStart;fillStarts(197);
 function render(s){
+ if(stationPage){
+  if(s.station!=='observe'||!s.live)return stationUnavailable()
+  $('stationHelp').hidden=$('retryStation').hidden=true
+  $('stationStatus').textContent=s.run?'已连接工控机。当前任务结束后，重新运行部署脚本可开始下一次观测。':'已连接工控机。新建任务后选择左臂或右臂，开始采样时获取真实首帧。'
+  if(!s.run){
+   $('inputMode').value='s1'
+   $('auto').checked=false
+   $('welcome').querySelector('h1').textContent='开始 S1 真机观测'
+  }
+ }
  const robot=s.settings?.source==='s1', playback=s.settings?.source==='replay', exec=robot&&s.settings.permission==='execute';
  $('stationOption').disabled=!s.station;
  $('stationOption').textContent='真机推理 · '+(s.station==='execute'?'现场逐段确认':s.station?'只读观测':'未配置工作站');
@@ -190,10 +200,11 @@ function render(s){
  arm=(robot?s.settings.arm:starts[s.settings.ep]?.arm)==='右'?1:0;tabs()
  }
  if(state?.alive&&!s.alive)$('auto').checked=true;
- state=s;$('mode').textContent=!s.live?'只读回放':robot?(exec?'S1 · 现场确认':'S1 · 只读'):playback?'离线开环':'离线推演';
+ state=s;$('mode').textContent=stationPage&&!s.run?'S1 · 只读':!s.live?'只读回放':robot?(exec?'S1 · 现场确认':'S1 · 只读'):playback?'离线开环':'离线推演';
  if(!s.live){if(!loaded){$('report').src='/replay';$('report').hidden=false;loaded=true}return}
  $('live').hidden=false;
  $('shuffle').disabled=s.alive||$('ep').length<2;for(let k of [...filters,'inputMode','demoSource','robotArm','steps','limit','ep','prompt','auto'])$(k).disabled=s.alive;
+ if(stationPage)$('inputMode').disabled=true
  inputSetup();$('take').hidden=robot||!s.alive;$('take').textContent=s.auto?'手动接管':'恢复自动';
  $('auto').checked=s.alive?s.auto:$('auto').checked;
  $('start').hidden=s.alive;$('setup').textContent=s.alive?'任务设置':'新建任务';
@@ -203,7 +214,7 @@ function render(s){
  $('pause').hidden=$('stop').hidden=!s.alive;$('pause').textContent=s.paused?'恢复推理':'暂停推理';$('pause').disabled=ready()&&!s.paused;
  $('more').disabled=$('best').disabled=!ready();$('replay').disabled=!s.nodes?.length;
  $('welcome').hidden=!!s.nodes?.length;$('layout').hidden=!s.nodes?.length;
- $('reason').textContent=s.alive?(s.phase||'正在启动')+' · '+(s.detail||'请等待模型加载'):(s.detail||'选择示教，从真实首帧开始推演。');
+ $('reason').textContent=s.alive?(s.phase||'正在启动')+' · '+(s.detail||'请等待模型加载'):stationPage&&!s.run?'每轮用头部、左右腕相机和实测状态更新观测。':(s.detail||'选择示教，从真实首帧开始推演。');
  $('welcome').querySelector('button').hidden=s.alive;
  if(!s.nodes?.length){$('movie').disabled=true;node=null;key='';$('title').textContent='挂杯任务';$('round').textContent='';return}
  node=s.nodes[s.node];let cs=node.candidates,done=cs.filter(c=>c.scores).length;
@@ -264,4 +275,4 @@ function render(s){
  $('history').innerText=history.join('\n');layout()
  }else{updateCards();draw();if(offline)markChosen(state,state.node)}
 }
-async function poll(){try{render(await(await fetch(endpoint+'/state',{signal:AbortSignal.timeout(5000)})).json());misses=0}catch(e){$('mode').textContent='连接中断 · 重试中';console.error(e);if(++misses>=3){location.hash='history';return}}setTimeout(poll,650)}
+async function poll(){try{render(await(await fetch(endpoint+'/state',{signal:AbortSignal.timeout(5000)})).json());misses=0}catch(e){if(stationPage)return stationUnavailable();$('mode').textContent='连接中断 · 重试中';console.error(e);if(++misses>=3){location.hash='history';return}}setTimeout(poll,650)}
