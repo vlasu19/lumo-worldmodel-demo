@@ -14,6 +14,6 @@
 
 ## S1 真机
 
-点击顶部的 [S1 真机](https://vlasu19.github.io/lumo-worldmodel-demo/#s1)。在工控机的 GitHub 部署包中运行 `bash deploy.sh check`，通过后运行 `bash deploy.sh start`。浏览器通过工控机回环地址 8769 管理只读观测任务。请只在可信的工控机上为本站开放本地网络权限。
+打开顶部的 [真机模式](https://vlasu19.github.io/lumo-worldmodel-demo/#s1) 开关即可切换到 S1。关闭开关将返回离线推演。切换页面不会停止运行中的任务，也不会执行机械臂动作。在工控机的 GitHub 部署包中运行 `bash deploy.sh check`，通过后运行 `bash deploy.sh start`。浏览器通过工控机回环地址 8769 管理只读观测任务。请只在可信的工控机上为本站开放本地网络权限。
 
 可以选择手臂、设置采样并选择候选。选择动作后重新采集三视角和实测状态。此操作不会下发机器人运动指令。若要查看已独立配置的现场执行会话，请在工控机打开本地工作台，执行仍由工作站逐段确认。

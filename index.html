@@ -18,15 +18,20 @@
 #filters{grid-template-columns:1fr 1fr 1.6fr 1fr;margin:12px 0}
 #filters>*{width:100%;padding:7px 4px}#ep{flex:1}#startViews{width:100%;border-radius:8px;display:block;margin-top:8px}#captions{font-size:12px;color:#52647a}#shuffle{white-space:nowrap}
 [hidden]{display:none!important}
-#s1Link{padding:7px 13px;border:1px solid #478c8b;color:#95f2d9;border-radius:8px;font-weight:600}
-#s1Link:hover,#s1Link[aria-current]{background:#55d9b7;color:#102940}
+#stationToggle{display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid #557086;background:#1a304a;color:#eef7ff;font-weight:600;white-space:nowrap}
+#stationToggle:hover{background:#26445e}
+#stationToggle span{width:34px;height:19px;border-radius:14px;background:#62758c;padding:3px}
+#stationToggle span:before{content:"";display:block;width:13px;height:13px;border-radius:50%;background:white}
+#stationToggle[aria-checked=true]{border-color:#57daba;color:#91f1dd}
+#stationToggle[aria-checked=true] span{background:#55d9b7}
+#stationToggle[aria-checked=true] span:before{transform:translateX(15px);background:#102940}
 #stationPanel{margin:14px auto;padding:17px 20px;background:white;border:1px solid #d4dee9;border-radius:14px}
 #stationPanel p{margin:6px 0;color:#475f75}
 #stationPanel code{background:#edf2f7;padding:3px 6px;border-radius:4px}
 #stationPanel a{color:#166750;font-weight:600}
 @media(max-width:820px){header{height:auto;min-height:62px;flex-wrap:wrap;padding:10px}header .row{flex-wrap:wrap}}
 </style>
-<header><div class="row"><i></i><b>LUMO</b><span class="sep">动作筛选工作台</span></div><div class="row"><a id="s1Link" href="#s1">S1 真机</a><a id="simLink" href="#live" hidden>离线推演</a><span id="mode">连接中</span><a id="archiveLink" href="#history">历史实验 ↗</a><select id="archives" aria-label="历史推演" hidden></select></div></header>
+<header><div class="row"><i></i><b>LUMO</b><span class="sep">动作筛选工作台</span></div><div class="row"><button id="stationToggle" type="button" role="switch" aria-checked="false" title="切换工作台，不停止已有任务，不下发动作">真机模式<span aria-hidden="true"></span></button><span id="mode">连接中</span><a id="archiveLink" href="#history">历史实验 ↗</a><select id="archives" aria-label="历史推演" hidden></select></div></header>
 <main>
 <section id="stationPanel" hidden>
 <div class="between"><h2>S1 真机 · 三视角观测</h2><button id="retryStation" onclick="location.reload()" hidden>重新连接</button></div>
@@ -57,7 +62,7 @@
 <p id="movieLength"></p><small>仅保留动作画面，跳过等待和暂停。导出不会改变任务选择。</small>
 <p id="movieMsg" role="status"></p><button id="download" class="primary" onclick="saveVideo()">保存 MP4</button></dialog>
 <dialog id="config"><div class="between"><h2>任务设置</h2><button onclick="$('config').close()">关闭</button></div>
-<label>推理模式<select id="inputMode"><option value="offline">离线推理</option><option id="stationOption" value="s1" disabled>真机推理 · 未配置工作站</option></select></label>
+<label hidden>推理模式<select id="inputMode"><option value="offline">离线推理</option><option id="stationOption" value="s1" disabled>真机推理 · 未配置工作站</option></select></label>
 <div id="demoSetup"><label>观测来源<select id="demoSource"><option value="simulation">原有推演 · 首帧后用 MVA 预测</option><option value="replay">离线开环 · 每 32 帧读取录制观测</option></select></label>
 <div id="filters">
 <select id="splitFilter" aria-label="数据集"><option value="">全部数据</option><option>ID</option><option>OOD</option></select>
@@ -94,11 +99,16 @@ async function readJSON(url,timeout=180000){
  if(!r.ok)throw Error('HTTP '+r.status)
  return await r.json()
 }
+const toggle=document.getElementById('stationToggle')
+toggle.setAttribute('aria-checked',String(stationPage))
+toggle.onclick=()=>{
+ toggle.disabled=true
+ location.hash=stationPage?'live':'s1'
+}
 window.onhashchange=()=>location.reload()
 async function boot(){
  if(stationPage){
-  document.getElementById('s1Link').setAttribute('aria-current','page')
-  document.getElementById('stationPanel').hidden=document.getElementById('simLink').hidden=false
+  document.getElementById('stationPanel').hidden=false
  }
  if(window.top===window.self && location.hash!=='#history'){
   try{session=await readJSON(endpoint+'/session',3500)}catch{}
@@ -117,7 +127,7 @@ async function boot(){
   session={starts:Object.fromEntries(catalog.map(c=>[c.start.ep,c.start]))}
  }
  const js=document.createElement('script')
- js.src='dashboard.js?v=github-s1-3'
+ js.src='dashboard.js?v=github-s1-4'
  js.onload=()=>{if(offline)setupArchive();else poll()}
  js.onerror=()=>document.querySelector('#message').textContent='工作台脚本加载失败，请刷新页面。'
  document.head.append(js)
