@@ -18,7 +18,26 @@ async function takeAndExpand(){
  if(state.auto){await send('manual');if($('message').textContent)return}
  $('sampling').showModal()
 }
-function send(){}
+async function send(action,extra={}){if(offline)return;
+ if(pending)return;
+ if(action==='expand'&&!ready())return;
+ let data={action,node:state.node,run:state.run,...extra};
+ for(let k of ['ep','count','keep','steps','limit'])data[k]=+$(k).value;
+ for(let k of ['auto','vary'])data[k]=$(k).checked;
+ data.prompt=$('prompt').value;
+ if(action==='start'){
+  data.source=$('inputMode').value==='s1'?'s1':$('demoSource').value;
+  if(data.source==='s1'){data.arm=$('robotArm').value;data.auto=false}
+ }
+ if(state.source==='s1'&&['best','pick'].includes(action)){
+  data.confirm=state.settings.permission;
+  if(data.confirm==='execute'&&!window.confirm('将候选 '+((extra.pick??node.best)+1)+' 提交至 S1 工作站，请现场确认工作区安全。'))return;
+ }
+ if(['expand','start'].includes(action)&&(!Number.isInteger(data.count)||!Number.isInteger(data.keep)||data.count>32||data.keep<1||data.keep>8||data.keep>data.count)){alert('采样数最多 32，保留数为 1–8 且不能超过采样数');return}
+ pending=true;
+ try{let res=await fetch(endpoint+'/control',{method:'POST',headers:{'X-Token':session.token,'Content-Type':'application/json'},body:JSON.stringify(data)});if(!res.ok)throw Error(await res.json());$('message').textContent='';document.querySelectorAll('dialog[open]').forEach(d=>d.close())}catch(e){$('message').textContent=e.message}
+ setTimeout(()=>pending=false,650)
+}
 function pic(i,k){return '<figure onclick="openView('+i+','+k+')"><canvas id="im'+i+'_'+k+'" width="320" height="180"></canvas><figcaption>'+names[k]+'</figcaption></figure>'}
 $('obs').innerHTML=[0,1,2].map(k=>pic(-1,k)).join('')
 function layout(){
@@ -46,6 +65,27 @@ function updateCards(){for(let c of node.candidates){
 function go(f){playing=false;frame=Math.min(31,Math.max(0,Math.round(f)));draw()}
 function openView(i,k){if(i>=0&&!node.candidates[i]?.frames)return;zoom=[i,k];$('zt').textContent=(i<0?'当前观测':'候选 '+(i+1))+' · '+names[k];$('big').hidden=false;$('large').hidden=true;$('zs').max=31;$('zoom').showModal();draw()}
 let movieState;
+function openMovie(){
+ movieState={node:node.id,run:state.run,rounds:node.depth+Number(node.best!=null)};
+ $('movieFps').value='15';
+ $('movieInfo').textContent='EP '+state.ep+' · 当前分支 · '+movieState.rounds+' 轮。固定三视角主画面，右侧对比候选，底部展示全程进度和选择记录。';
+ $('movieMsg').textContent='';movieLength();$('saveMovie').showModal()
+}
+function movieLength(){
+ $('movieLength').textContent='合并视频 · '+(movieState.rounds*32/+$('movieFps').value).toFixed(1)+' 秒 · 1600 × 1080';
+}
+async function saveVideo(){
+ const btn=$('download'),msg=$('movieMsg');
+ btn.disabled=true;msg.textContent='正在合成视频，请保持页面打开…';
+ try{
+ const res=await fetch(endpoint+'/export',{method:'POST',headers:{'X-Token':session.token,'Content-Type':'application/json'},body:JSON.stringify({...movieState,fps:+$('movieFps').value})});
+ if(!res.ok)throw Error(res.status===403?'请刷新网页后重试':await res.json());
+ const a=document.createElement('a');a.href=URL.createObjectURL(await res.blob());
+ a.download=res.headers.get('Content-Disposition').split('filename=')[1];a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ msg.textContent='已发起下载，服务器也已保留副本。'
+ }catch(e){msg.textContent=e.message}finally{btn.disabled=false}
+}
 function review(){if(offline)return archiveReview();
  let n=node,parts=[];if(n.best!=null)parts.push(n.candidates[n.selected??n.best].frames);
  while(n.parent!==null){let id=n.choice;n=state.nodes[n.parent];parts.push(n.candidates[id].frames)}
@@ -122,7 +162,7 @@ for(const mode of new Set(Object.values(starts).map(v=>v.mode)))$('resultFilter'
 function previewStart(){
  const ep=$('ep').value;
  $('startViews').hidden=$('captions').hidden=$('start').disabled=!ep;
-
+ if(ep&&!offline)$('startViews').src=endpoint+'/starts/'+ep+'.jpg';
 }
 function fillStarts(preferred){
  const [split,side,result,query]=filters.map(k=>$(k).value.trim());
@@ -173,7 +213,7 @@ function render(s){
  $('source').textContent=robot?'S1 三视角':playback?'录制帧 '+node.frame:node.depth?'MVA 末帧':'真实首帧';
  $('terminalFrame').hidden=!node.terminalObs;
  if(node.terminalObs&&$('terminalImage').getAttribute('src')!==source(node.terminalObs))$('terminalImage').src=source(node.terminalObs);
- $('timelineHint').textContent=robot?'真机不能回退。候选视频是模型预测。':playback?'下一轮按录制时间推进。':'点击轮次回看候选动作与评分。';
+ $('timelineHint').textContent=robot?'真机不能回退。候选视频是模型预测。':playback?'下一轮按录制时间推进。':'点击历史节点可从该轮重新选择。';
  $('feedback').textContent=robot?(exec?'逐段现场确认':'只读 · 不驱动机器人')+' · '+(node.depth?'首帧 + 最近 8 帧实测':'首帧补齐历史'):playback?'动作不改变录制观测':'';
  $('pause').hidden=robot||!s.alive;
  $('replay').textContent=robot||playback?'▷ 预测回放':'▷ 分支回放';
@@ -218,9 +258,10 @@ function render(s){
  if(next!==key){
  key=next;cache.clear();$('zoom').close();frame=0;
  obs=imageForDashboard();obs.onload=paint;obs.src=source(node.obs);
- $('timeline').replaceChildren(...s.nodes.map(n=>{let b=document.createElement('button');b.disabled=robot||playback||!ready()||n.id===s.node;b.className=n.id===s.node?'current':'';b.textContent='R'+(n.depth+1)+(n.parent===null?' 起点':' · '+n.parent+'→'+(n.choice+1));b.title='节点 '+n.id;b.onclick=()=>{};return b}))
+ $('timeline').replaceChildren(...s.nodes.map(n=>{let b=document.createElement('button');b.disabled=robot||playback||!ready()||n.id===s.node;b.className=n.id===s.node?'current':'';b.textContent='R'+(n.depth+1)+(n.parent===null?' 起点':' · '+n.parent+'→'+(n.choice+1));b.title='节点 '+n.id;b.onclick=()=>send('back',{target:n.id});return b}))
  $('timeline').scrollLeft=$('timeline').children[s.node].offsetLeft-$('timeline').firstChild.offsetLeft
  let a=node,history=[];while(a.parent!==null){let k=a.choice;a=s.nodes[a.parent];history.unshift('第 '+(a.depth+1)+' 轮 · 选择 '+(k+1)+'　'+pct(a.candidates[k].scores.at(-1)))}
  $('history').innerText=history.join('\n');layout()
  }else{updateCards();draw();if(offline)markChosen(state,state.node)}
 }
+async function poll(){try{render(await(await fetch(endpoint+'/state',{signal:AbortSignal.timeout(5000)})).json());misses=0}catch(e){$('mode').textContent='连接中断 · 重试中';console.error(e);if(++misses>=3){location.hash='history';return}}setTimeout(poll,650)}
