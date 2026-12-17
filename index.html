@@ -1,0 +1,155 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lumo · 挂杯动作筛选回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#19283b;background:#f3f5f8;font:14px/1.5 Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}header,.row,.between,.tabs{display:flex;align-items:center;gap:9px}.between,header{justify-content:space-between}header{padding:0 2.1vw;height:62px;background:#122036;color:white}header a{color:#dce6f3;text-decoration:none}header b{font-size:19px;letter-spacing:2px}header i{width:25px;height:25px;border:6px solid #55d9b7;border-top-color:transparent;border-radius:50%;transform:rotate(-30deg)}.sep{border-left:1px solid #ffffff44;padding-left:16px;margin-left:7px}#mode{color:#72e0c1;font-size:13px}main{max-width:1800px;margin:auto;padding:20px 2vw}button,select,input{font:inherit;border:1px solid #d8dfe9;background:white;color:#273951;border-radius:8px;padding:8px 12px;min-width:0}button,select,summary{cursor:pointer}button:hover:enabled{background:#e9f1ff;color:#104b99}button:disabled{opacity:.46;cursor:default}.primary,.primary:hover:enabled{background:#087b63;color:white;border-color:#087b63}.primary:hover:enabled{background:#065644}.danger{color:#b23f3f}h1,h2,p{margin:0}h1{font-size:22px}h2{font-size:16px}small,.muted,label{color:#63758a;font-size:12px}.mono{font-family:ui-monospace,monospace}section,aside,article{background:white;border:1px solid #e0e5ec;border-radius:14px;padding:16px;box-shadow:0 2px 4px #23354c04}#layout{display:grid;grid-template-columns:clamp(225px,19vw,300px) minmax(0,1fr);gap:18px;margin-top:16px}aside{align-self:start}hr{border:0;border-top:1px solid #e5eaf0;margin:16px 0}.badge{background:#e1f6ef;color:#086951;font-size:12px;font-weight:600;padding:4px 9px;border-radius:6px}.row{flex-wrap:wrap}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:10px 0}.tiles figure:first-child{grid-column:1/-1}figure{margin:0;position:relative;border-radius:7px;overflow:hidden;background:#e2e8ef;cursor:zoom-in}canvas{display:block;width:100%;aspect-ratio:16/9}figcaption{position:absolute;left:5px;bottom:4px;font-size:11px;padding:1px 5px;background:#142336bd;color:white;border-radius:4px}#instruction{font-weight:600;margin:10px 0}#state{display:block;overflow-wrap:anywhere}#stage{font-size:16px;font-weight:650}#detail{overflow-wrap:anywhere}.meter{height:5px;background:#ebeff4;border-radius:5px;overflow:hidden;margin:5px 0 11px}.meter i{display:block;background:#159a83;height:100%;transition:width .2s}#workspace{min-width:0}.tabs{background:#e6ebf2;padding:3px;gap:0;border-radius:9px;flex-wrap:wrap}.tabs button{border:0;background:transparent;padding:5px 11px;font-size:13px}.tabs .active{background:white;box-shadow:0 1px 4px #1232;font-weight:650}#cards{display:grid;gap:10px;margin:12px 0;grid-template-columns:repeat(var(--n),minmax(0,1fr))}article{padding:10px;min-width:0;position:relative}article.win{border-color:#0a9576;box-shadow:0 0 0 1px #0a9576;background:#f6fffc}article h2{font-size:14px}article h2:before{content:'';width:10px;height:10px;background:var(--c);display:inline-block;margin-right:6px;border-radius:50%}article .tiles{grid-template-columns:repeat(3,1fr)}article .tiles figcaption{font-size:10px;left:2px;bottom:2px;padding:0 3px}article .tiles figure:first-child figcaption{font-size:12px;left:6px;bottom:6px}.score{font-size:25px;font-weight:700;line-height:1.25}article button{width:100%;padding:6px}article summary{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}article details{margin:8px 0;font-size:12px;color:#52667c}article details[open] summary{white-space:normal}.transport{display:flex;align-items:center;gap:7px;margin:10px 0}.transport button,.transport select{padding:5px 10px}input[type=range]{flex:1;accent-color:#097d69;padding:0}#decision{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#e5f4ee;border:1px solid #c6e8db;color:#125e50;border-radius:12px;padding:11px 15px;margin-bottom:16px}#decision b{font-size:16px}#decision small{display:block;color:#426e66}#analytics{display:grid;grid-template-columns:1.25fr 1fr;gap:12px}svg{display:block;width:100%}#plot{cursor:crosshair;touch-action:none}#timeline{display:flex;gap:6px;overflow:auto;padding:10px 0}#timeline button{white-space:nowrap;font-size:12px;padding:6px 10px}#timeline .current{color:white;background:#223954}dialog{border:0;border-radius:15px;padding:20px;width:min(480px,94vw);color:inherit}dialog::backdrop{background:#101d32aa;backdrop-filter:blur(4px)}dialog label{display:block;margin:14px 0}dialog input:not([type=checkbox]),dialog select{display:block;margin-top:4px;width:100%;font-size:15px}#zoom{width:min(880px,95vw)}#zoom img{display:block;width:100%;margin:12px 0}#zoom canvas{margin:12px 0}#message:not(:empty){padding:10px;background:#fff0e6;color:#9c380c}#report{width:100%;height:88vh;border:0}[hidden]{display:none!important}#legend{margin-top:10px}#branch{margin-top:12px}.tag{color:#54677b;background:#e6ebf2;border-radius:6px;padding:3px 7px;font-size:12px}.mini{font-size:12px;padding:4px 7px}#welcome{max-width:700px;margin:8vh auto;padding:32px}#welcome p{margin:16px 0}
+@media(max-width:1200px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#analytics{grid-template-columns:1fr}}@media(max-width:820px){#layout{display:block}aside{margin-bottom:12px}aside .tiles{display:flex}aside figure{flex:1}header .sep{display:none}.between,#decision{flex-wrap:wrap}.transport{flex-wrap:wrap}h1{font-size:18px}#seek{min-width:120px}#cards{gap:6px}article{padding:6px}.score{font-size:20px}article .tiles figure:not(:first-child) figcaption{display:none}}@media(max-width:460px){#cards{grid-template-columns:1fr}header{font-size:12px}}
+
+#wait{background:#142940;color:white;padding:14px 18px;border-radius:13px;margin-bottom:14px;display:grid;grid-template-columns:minmax(260px,1.5fr) 2fr;gap:22px;align-items:center}
+#wait small{color:#bdd0e2;display:block;font-size:12px}
+#workTitle{font-size:16px}#wait .meter{background:#ffffff26;height:7px;margin:9px 0}
+#workBar{background:#55d9b7}#times{display:grid;grid-template-columns:repeat(3,1fr)}
+#times div{border-left:1px solid #ffffff29;padding-left:14px}
+#times b{font-size:clamp(15px,1.4vw,23px);white-space:nowrap}
+#nextTime{color:#64e9c6}#wait.hold #workBar{background:#ffc574}
+#wait.hold #workTitle{color:#ffcd81}
+#cards article[data-note] figure:first-child:after{content:attr(data-note);position:absolute;inset:0;display:grid;place-items:center;color:#476079;background:#e9eff5;font-weight:600;font-size:13px}
+#cards article[data-note] figure{cursor:default}
+@media(max-width:1100px){#wait{grid-template-columns:1fr;gap:10px}#times div{padding-left:6px}}
+#config{width:min(680px,95vw)}#filters,#captions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+#filters{grid-template-columns:1fr 1fr 1.6fr 1fr;margin:12px 0}
+#filters>*{width:100%;padding:7px 4px}#ep{flex:1}#startViews{width:100%;border-radius:8px;display:block;margin-top:8px}#captions{font-size:12px;color:#52647a}#shuffle{white-space:nowrap}
+[hidden]{display:none!important}#setup,#movie,#take,#pause,#stop,#decision,#report,#welcome{display:none!important} header{flex-wrap:wrap} header .row{flex-wrap:wrap} #archives{width:auto;max-width:85vw}</style>
+<header><div class="row"><i></i><b>LUMO</b><span class="sep">动作筛选回放</span></div><div class="row"><span id="mode">连接中</span><a class="sep" id="archiveLink" href="https://huggingface.co/spaces/Vlasu019/Lumo-WorldModel" target="_blank" rel="noopener">Hugging Face ↗</a><select id="archives" aria-label="历史推演" hidden></select></div></header>
+<main><div id="message"></div><iframe id="report" hidden></iframe><div id="live" hidden>
+<div class="between"><div class="row"><h1 id="title">挂杯任务</h1><span id="round" class="tag"></span></div><div class="row"><button onclick="review()" id="replay">▷ 分支回放</button><button id="movie" onclick="openMovie()">↓ 导出推理总结</button><button id="take" class="primary" onclick="send(state.auto?'manual':'automatic')">手动接管</button><button id="pause"  onclick="send(state.paused?'resume':'pause')">暂停推理</button><button id="stop" class="danger" onclick="$('confirmStop').showModal()">结束任务</button><button id="setup" onclick="$('config').showModal()">任务设置</button></div></div>
+<section id="welcome" hidden><h1>开始挂杯推演</h1><p id="reason">选择一条示教，使用真实首帧启动 Lumo3。每轮从多条预测中选一条继续。</p><button class="primary" onclick="$('config').showModal()">新建任务 →</button></section>
+<div id="layout" hidden>
+<aside><div class="between"><h2>Policy 当前观测</h2><span class="tag" id="source"></span></div><p id="instruction"></p><small id="feedback"></small><div id="terminalFrame" hidden><b>末轮实测 · 头部 / 左腕 / 右腕</b><img crossorigin="anonymous" id="terminalImage" style="width:100%;border-radius:8px" alt="末轮真实观测"></div><div id="obs" class="tiles"></div>
+<details><summary class="muted">查看 50 维机器人状态</summary><small class="mono" id="state"></small></details>
+<hr><div class="between"><h2>推理进度</h2><span class="badge" id="stage"></span></div><p id="detail" class="muted"></p><div id="meters" style="margin-top:12px"></div><small id="model"></small>
+<hr><h2>分支记录</h2><div id="timeline"></div><small id="history"></small><p id="timelineHint" class="muted">点击历史节点可从该轮重新选择。</p></aside>
+<div id="workspace"><div id="wait">
+<div><b id="workTitle"></b><div class="meter"><i id="workBar"></i></div><small id="workInfo"></small></div>
+<div id="times"><div><small>下一条画面</small><b id="nextTime"></b></div><div><small>本轮剩余</small><b id="roundTime"></b></div><div><small>任务剩余</small><b id="totalTime"></b></div></div>
+</div><div id="decision"><div><b id="rec"></b><small id="gap"></small></div><div class="row"><button id="more" onclick="takeAndExpand()">＋ 追加候选</button><button class="primary" id="best" onclick="send('best')">接受推荐 →</button></div></div>
+<div class="between"><h2 id="compare">候选对比</h2><div class="tabs" id="views"></div></div>
+<div id="cards"></div>
+<section id="transportBox" style="margin-bottom:12px;padding:6px 14px"><div class="transport"><small id="playLabel"></small><button id="play" onclick="playing=!playing"></button><button onclick="go(frame-1)" title="上一帧">‹</button><input type="range" min="0" max="31" id="seek" value="0" aria-label="同步帧"><button onclick="go(frame+1)" title="下一帧">›</button><b id="counter" class="mono"></b><select id="speed"><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option></select><button onclick="go(31)">末帧</button></div></section>
+<div id="analytics"><section><div class="between"><h2>预测进度对比</h2><small>悬停同步画面</small></div><div id="legend"></div><svg id="plot" viewBox="0 0 510 184"></svg><small>每 4 帧评分一次，按第 32 帧排名。进度不代表成功概率。</small></section>
+<section><div class="between"><h2>末端轨迹 · XY</h2><div class="tabs" id="arms"></div></div><svg id="xy" viewBox="0 0 430 180"></svg><small id="distance"></small></section></div>
+</div></div></div></main>
+<dialog id="saveMovie"><div class="between"><h2>导出推理总结</h2><button onclick="$('saveMovie').close()">×</button></div>
+<p id="movieInfo"></p>
+<label>播放速度<select id="movieFps" onchange="movieLength()"><option value="30">原速 · 30 fps</option><option value="15">慢放 · 0.5 倍</option></select></label>
+<p id="movieLength"></p><small>仅保留动作画面，跳过等待和暂停。导出不会改变任务选择。</small>
+<p id="movieMsg" role="status"></p><button id="download" class="primary" onclick="saveVideo()">保存 MP4</button></dialog>
+<dialog id="config"><div class="between"><h2>任务设置</h2><button onclick="$('config').close()">关闭</button></div>
+<label>推理模式<select id="inputMode"><option value="offline">离线推理</option><option id="stationOption" value="s1" disabled>真机推理 · 未配置工作站</option></select></label>
+<div id="demoSetup"><label>观测来源<select id="demoSource"><option value="simulation">原有推演 · 首帧后用 MVA 预测</option><option value="replay">离线开环 · 每 32 帧读取录制观测</option></select></label>
+<div id="filters">
+<select id="splitFilter" aria-label="数据集"><option value="">全部数据</option><option>ID</option><option>OOD</option></select>
+<select id="armFilter" aria-label="操作手臂"><option value="">双侧可选</option><option value="左">左臂</option><option value="右">右臂</option></select>
+<select id="resultFilter" aria-label="示教结果"><option value="">全部示教结果</option><option value="failure">全部失败</option></select>
+<input id="epSearch" placeholder="编号" type="search" aria-label="搜索编号">
+</div>
+<div class="between"><select id="ep" aria-label="初始帧"></select><button id="shuffle">随机换一条</button></div>
+<small id="numStarts"></small><img crossorigin="anonymous" id="startViews" alt="真实首帧，依次为头部、左腕、右腕">
+<div id="captions"><span>头部</span><span>左腕</span><span>右腕</span></div>
+</div>
+<label id="armSetup" hidden>操作手臂<select id="robotArm"><option>左</option><option>右</option></select></label>
+<p id="inputNote" style="background:#ebf3ff;padding:10px;border-radius:8px"></p>
+<label>Policy 指令<input id="prompt" placeholder="留空按示教选臂" maxlength="250"></label><label>去噪步数<select id="steps"><option>50</option><option>20</option><option>10</option></select></label><label>推理轮数<input id="limit" type="number" value="10" min="1" max="30"></label><label><input id="auto" type="checkbox" checked> 自动接受每轮推荐</label><p id="configInfo"></p><button class="primary" id="start" onclick="$('config').close();$('sampling').showModal()">下一步 · 设置采样</button></dialog>
+<dialog id="sampling"><div class="between"><h2 id="sampleTitle">追加候选</h2><button onclick="$('sampling').close()">取消</button></div><label>让 Lumo3 采样多少条动作<input type="number" id="count" value="8" min="1" max="32"></label><label>保留几条交给 MVA 和 Value<input type="number" id="keep" value="4" min="1" max="8"></label><label><input type="checkbox" id="vary" checked> 使用多种任务指令</label><p id="help" class="muted"></p><br><button class="primary" id="expand" onclick="send(state.alive?'expand':'start')">开始采样</button></dialog>
+<dialog id="confirmStop"><h2>结束本次推演？</h2><p>将停止推理并释放显存。已保存的记录保留，当前分支无法继续。</p><br><button onclick="$('confirmStop').close()">取消</button> <button class="danger" onclick="send('stop')">结束任务</button></dialog>
+<dialog id="zoom"><div class="between"><h2 id="zt"></h2><button onclick="$('zoom').close()">关闭 ×</button></div><canvas id="big" width="640" height="360"></canvas><img crossorigin="anonymous" id="large" hidden><div class="between"><button id="zp" onclick="playing=!playing">播放</button><input id="zs" type="range" min="0" max="31"><b id="ztm"></b></div></dialog>
+<script>
+const offline=true,source=url=>url
+let session,catalog=[],generation=0
+function imageForDashboard(){return new Image()}
+async function readJSON(path){
+ const r=await fetch('https://vlasu019-lumo-worldmodel.static.hf.space/'+path,{signal:AbortSignal.timeout(60000)})
+ if(!r.ok)throw Error('HTTP '+r.status)
+ return r.json()
+}
+async function boot(){
+ document.querySelector('#mode').textContent='加载公开回放…'
+ catalog=await readJSON('history/catalog.json')
+ session={starts:Object.fromEntries(catalog.map(c=>[c.start.ep,c.start]))}
+ const js=document.createElement('script')
+ js.src='dashboard.js'
+ js.onload=setupArchive
+ js.onerror=()=>document.querySelector('#message').textContent='加载失败，请刷新重试'
+ document.head.append(js)
+}
+function setupArchive(){
+ $('archives').hidden=false
+ for(const c of catalog)$('archives').add(new Option('EP'+c.start.ep+' · '+c.length+' 轮',c.name))
+ $('archives').onchange=()=>loadRun($('archives').value)
+ loadRun($('archives').value)
+}
+async function loadRun(name){
+ const id=++generation
+ $('message').textContent='正在读取历史推演…'
+ try{
+  const data=await readJSON('history/'+name+'.json')
+  if(id===generation)await showRound(data,0)
+ }catch{if(id===generation)$('message').textContent='历史记录未加载，请重试。'}
+}
+async function framesFor(data,i){
+ const n=data.nodes[i]
+ if(n.obs)return
+ const r=await readJSON('history/'+data.run+'_'+i+'.json')
+ n.obs=r.obs
+ n.candidates.forEach((c,k)=>c.frames=r.frames[k])
+}
+async function showRound(data,i){
+ const id=++generation
+ $('message').textContent='正在读取第 '+(i+1)+' 轮…'
+ try{
+  await framesFor(data,i)
+  if(id!==generation)return
+  data.node=i
+  render(data)
+  markChosen(data,i)
+  $('message').textContent=''
+  $('mode').textContent='历史回放 · 只读'
+  $('stage').textContent='历史回放'
+  $('workTitle').textContent='本轮已完成'
+  $('detail').textContent='每条候选 32 帧'
+  $('movie').disabled=$('setup').disabled=true
+  $('decision').hidden=false
+  $('more').hidden=$('best').hidden=true
+  Array.from($('timeline').children).forEach((b,k)=>{b.disabled=k===i;b.onclick=()=>showRound(data,k)})
+ }catch(e){console.error(e);if(id===generation)$('message').textContent='该轮加载失败，请重新选择。'}
+}
+async function archiveReview(){
+ const id=++generation, d=state, end=d.node
+ const frames=[]
+ try{
+  for(let i=0;i<=end;i++){
+   $('message').textContent='加载分支回放 '+(i+1)+' / '+(end+1)
+   await framesFor(d,i)
+   if(id!==generation)return
+   const n=d.nodes[i],pick=d.nodes[i+1]?.choice??n.best
+   frames.push(...n.candidates[pick].frames)
+  }
+  $('message').textContent=''
+  reviewFrames=frames;zoom=null;rp=0;playing=true
+  $('zt').textContent='分支回放 · 已采用动作，末轮预览推荐'
+  $('big').hidden=true;$('large').hidden=false;$('zs').max=frames.length-1
+  $('zoom').showModal();draw()
+ }catch{if(id===generation)$('message').textContent='分支加载失败，请重试。'}
+}
+boot().catch(e=>{document.querySelector('#message').textContent='历史回放暂时无法读取，请刷新重试。';console.error(e)})
+
+function markChosen(data,i){
+  const chosen=data.nodes[i+1]?.choice
+  for(const c of node.candidates){
+   const b=$('choose'+c.id)
+   b.textContent=chosen===c.id?'✓ 实际采用':chosen==null?'末轮候选':'未采用'
+   b.disabled=true
+   if(chosen===c.id)b.className='primary'
+   else b.className=''
+  }
+}
+
+</script></html>
